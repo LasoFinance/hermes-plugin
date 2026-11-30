@@ -720,7 +720,7 @@
     },
     {
       "name": "laso_send_payment",
-      "description": "Send a payment via Venmo or PayPal\n\nPay USDC to send money to a Venmo or PayPal recipient. The x402 USDC price is the requested amount plus a 4.9% fee (with a $1.50 minimum fee). On-chain payment credits the calling wallet's Laso account balance via the standard deposit webhook; the callable then debits the gross amount and dispatches the payout.\n\n**Asynchronous.** A dispatched payout answers `202 Accepted`, not `200`: the payment is recorded and handed to the payout provider, which settles it afterwards. Poll the returned `status_url` (`GET /get-payment-status?payment_id=...`) until `state` reaches a terminal value rather than treating the 202 as money received. A `200` means the opposite: nothing was dispatched because identity verification is required.\n\n**KYC required.** The first time a wallet sends a Venmo or PayPal payout it must complete identity verification. If the wallet is not yet verified the response returns `kyc_required: true` and a `kyc_url` — open the URL, complete the flow, and retry. If you don't want to proceed, the credited account balance can be withdrawn with `POST /withdraw`.\n\n**Recipient details.** For Venmo, `recipient_id` is the recipient's 10-digit U.S. phone number, and the first and last name are optional. No email is needed. For PayPal, `recipient_id` is the recipient's PayPal email, which also serves as `recipient_email` (so `recipient_email` is optional), and the first and last name are required.\n\n**Fee:** 4.9% with a $1.50 minimum (included in the USDC price).\n\nPAID ROUTE (6.50-1049 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
+      "description": "Send a payment via Venmo or PayPal\n\nPay USDC to send money to a Venmo or PayPal recipient. The x402 USDC price is the requested amount plus a 4.9% fee (with a $1.50 minimum fee). On-chain payment credits the calling wallet's Laso account balance via the standard deposit webhook; the callable then debits the gross amount and dispatches the payout.\n\n**Asynchronous.** A dispatched payout answers `202 Accepted`, not `200`: the payment is recorded and handed to the payout provider, which settles it afterwards. Poll the returned `status_url` (`GET /get-payment-status?payment_id=...`) until `state` reaches a terminal value rather than treating the 202 as money received. A `200` means the opposite: nothing was dispatched because identity verification is required.\n\n**KYC required.** The first time a wallet sends a Venmo or PayPal payout it must complete identity verification. If the wallet is not yet verified the response returns `kyc_required: true` and a `kyc_url` — open the URL, complete the flow, and retry. If you don't want to proceed, the credited account balance can be withdrawn with `POST /withdraw`.\n\n**Recipient details.** The recipient's first and last name are required on both platforms. For Venmo, `recipient_id` is the recipient's 10-digit U.S. phone number, and no email is needed. For PayPal, `recipient_id` is the recipient's PayPal email, which also serves as `recipient_email` (so `recipient_email` is optional).\n\n**Fee:** 4.9% with a $1.50 minimum (included in the USDC price).\n\nPAID ROUTE (6.50-1049 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -741,11 +741,11 @@
           },
           "recipient_first_name": {
             "type": "string",
-            "description": "Recipient's first name (English letters A-Z and a-z only). Required for PayPal, optional for Venmo."
+            "description": "Recipient's first name (English letters A-Z and a-z only). Required for both Venmo and PayPal."
           },
           "recipient_last_name": {
             "type": "string",
-            "description": "Recipient's last name (English letters A-Z and a-z only). Required for PayPal, optional for Venmo."
+            "description": "Recipient's last name (English letters A-Z and a-z only). Required for both Venmo and PayPal."
           },
           "recipient_email": {
             "type": "string",
@@ -753,7 +753,13 @@
             "description": "PayPal only. Recipient's email address; defaults to recipient_id (the PayPal email). Ignored for Venmo."
           }
         },
-        "required": ["amount", "platform", "recipient_id"]
+        "required": [
+          "amount",
+          "platform",
+          "recipient_id",
+          "recipient_first_name",
+          "recipient_last_name"
+        ]
       },
       "requires_approval": true
     },
