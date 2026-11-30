@@ -1228,15 +1228,6 @@
       "requires_approval": false
     },
     {
-      "name": "laso_exchange_api_key",
-      "description": "Exchange an API key for a session\n\nExchanges a durable `lasoak_` API key for a short-lived `id_token` (one hour) plus a `refresh_token`, and returns an `auth_url` to hand your human so they can watch what you do. This is the first call an agent makes. The reply's `id_token` authenticates every other endpoint here.\n\nIf you have no key, your human creates one at https://laso.finance/agent/dashboard. There is no other way to obtain one.\n\nSend the `lasoak_` key itself as the Bearer token: `Authorization: Bearer lasoak_...`. The key is read from that header only, so a request that carries it in the body is answered `401` with `Missing or invalid Authorization header.` No request body is needed. Free.",
-      "parameters": {
-        "type": "object",
-        "properties": {}
-      },
-      "requires_approval": false
-    },
-    {
       "name": "laso_fund_agent_wallet",
       "description": "Move Laso balance into the managed wallet\n\nMoves dollars from the account's Laso balance into its own managed agent wallet, as USDC on Solana. The destination is always the account's own wallet, resolved server-side; no address is accepted. There is no fee. Create the wallet first with `createAgentWallet` if it does not exist.\n\nThe Laso balance is debited once when the call returns. The USDC is sent on-chain afterwards, usually within a few minutes, and shows in the wallet once it settles. `idempotencyKey` is required: retrying with the same key returns the same transfer (`alreadySubmitted: true`) and never debits twice. Use a new key for each new transfer. Refused for a frozen account. The minimum is $0.01.\n\nFree.",
       "parameters": {
@@ -1292,7 +1283,7 @@
     },
     {
       "name": "laso_list_agent_api_keys",
-      "description": "List API keys\n\nLists the account's live `lasoak_` API keys, newest first: each key's `keyId`, `label`, `createdAt` and `lastUsedAt` (milliseconds). Revoked keys are left out. The raw keys are never returned, since only their hashes are stored. Connections approved through the MCP server's OAuth flow appear here too, labelled with the client's name.\n\nFree.",
+      "description": "List API keys\n\nLists the account's live credentials, newest first: each one's `keyId`, `label`, `access`, `createdAt` and `lastUsedAt` (milliseconds). Revoked credentials are left out. Raw keys are never returned, since only their hashes are stored. Connections approved through the MCP server's OAuth flow appear here too, labelled with the client's name and marked `access: read_only`, so check `access` to see which of the listed credentials can move money.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {}
