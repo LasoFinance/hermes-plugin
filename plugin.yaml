@@ -34,6 +34,8 @@ provides_tools:
   - laso_get_purchase_conversation
   - laso_create_reloadable_card
   - laso_get_account_balance
+  - laso_get_plan
+  - laso_get_plan_upgrade_link
   - laso_get_kyc_status
   - laso_get_kyc_link
   - laso_submit_verification_share

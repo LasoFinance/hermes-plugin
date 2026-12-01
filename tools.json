@@ -366,6 +366,31 @@
       "requires_approval": false
     },
     {
+      "name": "laso_get_plan",
+      "description": "Get agent plan\n\nReturns the account's plan for the hosted and built-in agent and how many credits it has left. Credits are spent on the models and media the agent uses. Free is a one-time 200 credits; paid plans (Starter 1,000, Pro 3,400, Max 7,000) refill every month and give the agent its own always-on computer.\n\nWhen `credits_left` reaches 0 the agent stops until the plan renews (`resets_at`) or the human moves to a larger plan. An agent cannot buy or change a plan itself: get a link with `GET /get-plan-upgrade-link` and send it to your human.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "requires_approval": false
+    },
+    {
+      "name": "laso_get_plan_upgrade_link",
+      "description": "Get plan upgrade link\n\nReturns a link your human opens, signed in to this account, to pay for a plan or change to it. Starter is $30, Pro $100 and Max $200 a month, plus tax. The human completes the payment; the agent never pays for a plan.\n\nFor an account without a plan the link opens checkout. For an account on a plan it opens the plan change: a larger plan starts right away and is charged the prorated difference, and a smaller one starts when the current period ends. Moving to Free is a cancellation the human makes in Plan & billing.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": ["starter", "pro", "max"],
+            "description": "The plan to move to."
+          }
+        },
+        "required": ["plan"]
+      },
+      "requires_approval": false
+    },
+    {
       "name": "laso_get_kyc_status",
       "description": "Get KYC verification status (optional)\n\n**KYC is optional.** Most endpoints (cards, gift cards, push-to-card, account balance, withdrawals) do not require verification. It is only needed for certain features such as Venmo/PayPal payouts via `/send-payment`, and may be used for additional controls in the future. If you are not using those features, you can ignore the verification endpoints entirely.\n\nReturns the calling wallet's cached KYC verification status. Use this as a free pre-flight check before paying for `/send-payment`: if `kyc_verified` is `true` the payout will go through. If it is `false`, don't call `/send-payment` yet — that call would not send the payout (it returns `kyc_required` and a `kyc_url`), and the USDC you paid would just land in your account balance, recoverable with `POST /withdraw`. To start verification when not verified, call `/get-kyc-link`.\n\nThis reads the cached status kept up to date by the verification webhook; it does not start verification or return a verification link.",
       "parameters": {
