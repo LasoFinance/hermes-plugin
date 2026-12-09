@@ -32,7 +32,10 @@ def register(ctx):
             handler=_handler(tool["name"].removeprefix(TOOL_PREFIX)),
         )
     needs_approval = {tool["name"] for tool in catalog["tools"] if tool["requires_approval"]}
-    ctx.register_hook("pre_tool_call", make_hook(needs_approval))
+    ctx.register_hook(
+        "pre_tool_call",
+        make_hook(needs_approval, catalog.get("x402_auto_approve_max_usdc", 0)),
+    )
     ctx.register_system_prompt_section("laso-finance", catalog["instructions"])
     for skill_dir in sorted((PLUGIN_DIR / "skills").iterdir()):
         skill_md = skill_dir / "SKILL.md"
