@@ -1413,7 +1413,7 @@
     },
     {
       "name": "laso_agent_wallet_swap",
-      "description": "Swap one asset in your managed agent wallet for any other token on Solana, into USDC by default. Use it to make spendable a token the wallet holds but cannot pay with, such as USDT or SOL someone sent it (get_agent_wallet lists them under tokens), or to buy a token you need. Find a token's mint with search_swap_tokens and check the price with agent_wallet_swap_quote first. No SOL is needed for fees; the rate includes a provider fee of up to 0.25% plus the pool fee. Waits up to 45 seconds and returns status succeeded with outputAmount and txHash, or pending if it is still settling. The money stays in your wallet, so swaps do not count against spend limits.",
+      "description": "Swap one asset in your managed agent wallet for any other token on Solana, into USDC by default. Use it to make spendable a token the wallet holds but cannot pay with, such as USDT or SOL someone sent it (get_agent_wallet lists them under tokens), or to buy a token you need. Find a token's mint with search_swap_tokens and check the price with agent_wallet_swap_quote first. No SOL is needed for fees; the rate includes a provider fee of up to 0.25% plus the pool fee. Each swap also costs a small rent fee, charged in USDC on top, for the token accounts it opens (about 15 cents; agent_wallet_swap_quote returns it as rentSurchargeUsdc). It is charged before the swap and kept if the swap then fails. A wallet holding no USDC pays it out of the USDC the swap buys, so swapping into another token needs that much USDC in the wallet first. Waits up to 45 seconds and returns status succeeded with outputAmount and txHash, or pending if it is still settling. The money stays in your wallet, so swaps do not count against spend limits.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1440,7 +1440,7 @@
     },
     {
       "name": "laso_agent_wallet_swap_quote",
-      "description": "Price a swap inside your managed agent wallet without making it. Same arguments as agent_wallet_swap. Returns estimatedOutputAmount, minimumOutputAmount (the least the swap delivers at the slippage limit), the USD value of each side when priced (the gap is what the swap costs), and providerFeeBps. Refused if the wallet holds less of from_mint than amount.",
+      "description": "Price a swap inside your managed agent wallet without making it. Same arguments as agent_wallet_swap. Returns estimatedOutputAmount, minimumOutputAmount (the least the swap delivers at the slippage limit), the USD value of each side when priced (the gap is what the swap costs), providerFeeBps, and rentSurchargeUsdc (the rent fee the swap charges in USDC on top, not inside the estimate). Refused if the wallet holds less of from_mint than amount.",
       "parameters": {
         "type": "object",
         "properties": {
