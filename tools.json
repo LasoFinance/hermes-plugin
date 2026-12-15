@@ -111,6 +111,49 @@
       "requires_approval": false
     },
     {
+      "name": "laso_get_card_notification_settings",
+      "description": "Get card notification settings\n\nThe card issuer emails the account holder about their **reloadable** card activity: each charge, a card created or closed, card details viewed, and a low balance. This returns which of those emails are on.\n\nChange them with `POST /update-card-notification-settings`, for example to turn off `transaction` when you send the account holder your own charge alerts.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      },
+      "requires_approval": false
+    },
+    {
+      "name": "laso_update_card_notification_settings",
+      "description": "Update card notification settings\n\nThe card issuer emails the account holder about their **reloadable** card activity: each charge, a card created or closed, card details viewed, and a low balance. This turns any of them on or off. Send only the settings to change; the rest stay as they are. The response is the full set after the change.\n\nA partner that sends the account holder its own messages usually turns off `transaction` and `low_balance`.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "transaction": {
+            "type": "boolean",
+            "description": "Email the account holder on each card charge."
+          },
+          "card_created": {
+            "type": "boolean",
+            "description": "Email when a new card is created."
+          },
+          "card_closed": {
+            "type": "boolean",
+            "description": "Email when a card is closed."
+          },
+          "card_details_accessed": {
+            "type": "boolean",
+            "description": "Email when a card's full number and security code are viewed."
+          },
+          "low_balance": {
+            "type": "boolean",
+            "description": "Email when a card balance drops below `low_balance_threshold`."
+          },
+          "low_balance_threshold": {
+            "type": "number",
+            "description": "Balance in US dollars below which the `low_balance` email is sent."
+          }
+        }
+      },
+      "requires_approval": false
+    },
+    {
       "name": "laso_get_card_deposit_address",
       "description": "Get the reloadable card deposit address\n\nReturns the account holder's own USDC deposit address at the card issuer, and the balance currently on it. **This is how an agent funds a reloadable card balance with crypto.**\n\nFunding is user-funded: the address belongs to the account holder, so USDC sent to it credits their balance and funds their cards. The issuer provisions the address on first read, so simply calling this creates it.\n\n**Base only.** The address takes USDC on Base. USDC sent on another chain is unrecoverable. A Laso managed agent wallet holds USDC on **Solana**, so fund from a wallet that holds USDC on Base rather than transferring straight from a managed wallet.\n\nDeposits usually confirm within a couple of minutes. Poll this endpoint until `balance` reflects the deposit, then call `POST /create-reloadable-card`.\n\nThe address is stable per holder, but read it through this endpoint rather than caching it: the issuer is the only authority on it.",
       "parameters": {

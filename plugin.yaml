@@ -19,6 +19,8 @@ provides_tools:
   - laso_order_card
   - laso_get_card_data
   - laso_list_card_transactions
+  - laso_get_card_notification_settings
+  - laso_update_card_notification_settings
   - laso_get_card_deposit_address
   - laso_get_card_issuer_status
   - laso_start_card_issuer_link
