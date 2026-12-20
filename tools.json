@@ -13,7 +13,7 @@
     },
     {
       "name": "laso_refresh_token",
-      "description": "Refresh an ID token\n\nExchange a refresh token for a new ID token. This is a free endpoint — no x402 payment required. Uses the standard OAuth2 `grant_type=refresh_token` pattern.",
+      "description": "Refresh an ID token with a refresh token\n\nExchange a refresh token for a new ID token. This is a free endpoint — no x402 payment required. Uses the standard OAuth2 `grant_type=refresh_token` pattern.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -62,7 +62,7 @@
     },
     {
       "name": "laso_get_card_data",
-      "description": "Get card details\n\nReturns the current status and details of card orders. If `card_id` is provided, returns a single card, looked up across U.S. non-reloadable, international non-reloadable, gift card, and reloadable cards. If omitted, returns all cards of the given `card_type` for the authenticated user; `card_type` defaults to `Non-Reloadable U.S.` when omitted, so existing callers see unchanged behavior. Pass `card_type=Non-Reloadable International` to list international cards, `card_type=Reloadable` to list reloadable cards, or `card_type=Gift Card` to list gift cards.\n\nFor U.S. non-reloadable cards, details take ~7-10 seconds to become available after ordering; poll every 2-3 seconds until `status` is `\"ready\"`, then read `card_details`. For international non-reloadable cards, the order is `queued` until an admin fulfills it (typically within 24 hours), after which `card_details` is populated.\n\nFor international cards, the `card_id` returned by `/order-intl-card` is a queue id. After admin fulfillment, the issuer's transaction id becomes the new `card_id` and the original queue id is preserved on the card as `queued_order_card_id`. You can keep polling `/get-card-data?card_id=<original-queue-id>` and it will resolve to the fulfilled card.\n\n**Gift cards** ordered with `/order-gift-card` stay readable after the order, so an agent that lost the order response can recover it without ordering again. `card_type=Gift Card` lists the gift cards the account ordered with `/order-gift-card` or in the Laso dashboard, newest first (older Airbnb gift cards bought on the dashboard's dedicated Airbnb page are not included), with `redemption_url`, `redemption_code` and `pin_code` null on every card; read the one card you need by `card_id` to get them. Each has the same fields as the `gift_card` object `/order-gift-card` returns (`GiftCardOrder`): `card_id`, `laso_server_id`, `amount` and `currency` (the face value in the product's own currency), `country`, `redemption_url`, `redemption_code`, `pin_code`, `status`, and `timestamp`. `status` is the state recorded on the order: `completed` for a fulfilled order, `cancelled` when a cancellation was recorded, `refunded` when a refund was recorded, or `archived` when the account holder archived the card in the dashboard, which marks it used. The redemption URL, code and PIN are returned only when one `completed` card is read by `card_id`, and only the ones the order stored; they are null for a `cancelled`, `refunded` or `archived` card. Do not redeem a `cancelled` or `refunded` card.\n\nEvery response carries `Cache-Control: no-store`, since it can hold card numbers, CVVs and gift card codes.\n\n**Reloadable cards** are a separate product, set up by the account holder in the Laso dashboard rather than ordered through this API. They are reusable (a `multi_use` card stays open across charges until its limit is spent) and can be topped up, unlike the single-load non-reloadable cards. Listing them returns `balance`, `spend_limit`, `last4`, `expiry`, and `reusable`. If the wallet has no card issuer account linked, the list is empty and a `note` explains how the holder sets one up.\n\nReading a reloadable card's **number and CVV** is gated by the card issuer, and which gate applies depends on who issued it. Request the card by `card_id`; the response carries exactly one of three fields. `card_details` is the normal result for a card created through `/create-reloadable-card`, which Laso issues on the holder's behalf and can read for them directly — no approval step is involved. `details_approval` with `status: \"pending\"` and an `approval_id` appears only for a card the holder created in a DIFFERENT app: the issuer has emailed them an approve/deny link, and once they approve you retry as `GET /get-card-data?card_id=<CARD_ID>&approval_id=<APPROVAL_ID>` to receive `card_details`. `details_error` means the issuer could not return the number; retry shortly, and if it persists the holder can read the card in the dashboard. Spend the card by entering its number, expiry, and CVV at the merchant's checkout. `billing_address` is null on these cards and always will be — the issuer holds no billing address for a card. If a merchant requires one, use the address the account holder gave at identity verification (ask them; do not guess), since these cards are AVS-checked against it and a mismatch is the most common decline on a card that has funds. A card with `reusable: true` stays open after an approved charge and can be spent again up to its remaining `balance`; a charge larger than the balance is declined in full, as there are no partial approvals.",
+      "description": "Get a card's number, CVV and balance\n\nReturns the current status and details of card orders. If `card_id` is provided, returns a single card, looked up across U.S. non-reloadable, international non-reloadable, gift card, and reloadable cards. If omitted, returns all cards of the given `card_type` for the authenticated user; `card_type` defaults to `Non-Reloadable U.S.` when omitted, so existing callers see unchanged behavior. Pass `card_type=Non-Reloadable International` to list international cards, `card_type=Reloadable` to list reloadable cards, or `card_type=Gift Card` to list gift cards.\n\nFor U.S. non-reloadable cards, details take ~7-10 seconds to become available after ordering; poll every 2-3 seconds until `status` is `\"ready\"`, then read `card_details`. For international non-reloadable cards, the order is `queued` until an admin fulfills it (typically within 24 hours), after which `card_details` is populated.\n\nFor international cards, the `card_id` returned by `/order-intl-card` is a queue id. After admin fulfillment, the issuer's transaction id becomes the new `card_id` and the original queue id is preserved on the card as `queued_order_card_id`. You can keep polling `/get-card-data?card_id=<original-queue-id>` and it will resolve to the fulfilled card.\n\n**Gift cards** ordered with `/order-gift-card` stay readable after the order, so an agent that lost the order response can recover it without ordering again. `card_type=Gift Card` lists the gift cards the account ordered with `/order-gift-card` or in the Laso dashboard, newest first (older Airbnb gift cards bought on the dashboard's dedicated Airbnb page are not included), with `redemption_url`, `redemption_code` and `pin_code` null on every card; read the one card you need by `card_id` to get them. Each has the same fields as the `gift_card` object `/order-gift-card` returns (`GiftCardOrder`): `card_id`, `laso_server_id`, `amount` and `currency` (the face value in the product's own currency), `country`, `redemption_url`, `redemption_code`, `pin_code`, `status`, and `timestamp`. `status` is the state recorded on the order: `completed` for a fulfilled order, `cancelled` when a cancellation was recorded, `refunded` when a refund was recorded, or `archived` when the account holder archived the card in the dashboard, which marks it used. The redemption URL, code and PIN are returned only when one `completed` card is read by `card_id`, and only the ones the order stored; they are null for a `cancelled`, `refunded` or `archived` card. Do not redeem a `cancelled` or `refunded` card.\n\nEvery response carries `Cache-Control: no-store`, since it can hold card numbers, CVVs and gift card codes.\n\n**Reloadable cards** are a separate product, set up by the account holder in the Laso dashboard rather than ordered through this API. They are reusable (a `multi_use` card stays open across charges until its limit is spent) and can be topped up, unlike the single-load non-reloadable cards. Listing them returns `balance`, `spend_limit`, `last4`, `expiry`, and `reusable`. If the wallet has no card issuer account linked, the list is empty and a `note` explains how the holder sets one up.\n\nReading a reloadable card's **number and CVV** is gated by the card issuer, and which gate applies depends on who issued it. Request the card by `card_id`; the response carries exactly one of three fields. `card_details` is the normal result for a card created through `/create-reloadable-card`, which Laso issues on the holder's behalf and can read for them directly — no approval step is involved. `details_approval` with `status: \"pending\"` and an `approval_id` appears only for a card the holder created in a DIFFERENT app: the issuer has emailed them an approve/deny link, and once they approve you retry as `GET /get-card-data?card_id=<CARD_ID>&approval_id=<APPROVAL_ID>` to receive `card_details`. `details_error` means the issuer could not return the number; retry shortly, and if it persists the holder can read the card in the dashboard. Spend the card by entering its number, expiry, and CVV at the merchant's checkout. `billing_address` is null on these cards and always will be — the issuer holds no billing address for a card. If a merchant requires one, use the address the account holder gave at identity verification (ask them; do not guess), since these cards are AVS-checked against it and a mismatch is the most common decline on a card that has funds. A card with `reusable: true` stays open after an approved charge and can be spent again up to its remaining `balance`; a charge larger than the balance is declined in full, as there are no partial approvals.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -213,7 +213,7 @@
     },
     {
       "name": "laso_disconnect_card_issuer",
-      "description": "Unlink the card issuer\n\nRemoves the link between this Laso account and the card issuer, the same as the disconnect button in the dashboard. The card and its balance stay with the card issuer untouched; only Laso's link is removed.\n\n**What stops working.** Every reloadable card route and saved card purchases (`POST /buy-with-saved-card`) need the link, so they fail until the account holder links again with `POST /start-card-issuer-link` and a fresh code that only they can receive. Confirm with the account holder before calling this.\n\nSafe to repeat: an account with no link answers the same way. Afterwards `GET /get-card-issuer-status` reads `not_started`.\n\n**This route is free.**",
+      "description": "Disconnect the linked card issuer account\n\nRemoves the link between this Laso account and the card issuer, the same as the disconnect button in the dashboard. The card and its balance stay with the card issuer untouched; only Laso's link is removed.\n\n**What stops working.** Every reloadable card route and saved card purchases (`POST /buy-with-saved-card`) need the link, so they fail until the account holder links again with `POST /start-card-issuer-link` and a fresh code that only they can receive. Confirm with the account holder before calling this.\n\nSafe to repeat: an account with no link answers the same way. Afterwards `GET /get-card-issuer-status` reads `not_started`.\n\n**This route is free.**",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -315,13 +315,15 @@
             "required": ["street", "city", "state", "zip"],
             "properties": {
               "street": {
-                "type": "string"
+                "type": "string",
+                "description": "Street address line."
               },
               "address2": {
                 "type": "string"
               },
               "city": {
-                "type": "string"
+                "type": "string",
+                "description": "City name."
               },
               "state": {
                 "type": "string",
@@ -403,7 +405,7 @@
     },
     {
       "name": "laso_get_account_balance",
-      "description": "Get account balance\n\nReturns the Laso account balance and total deposits for the authenticated user, plus the managed agent wallet's balance under `agent_wallet` so both are visible in one call.\n\nThese are two separate balances. The account balance is a ledger held by Laso. The agent wallet is an on-chain wallet that holds USDC. A paid request moves USDC from the wallet to Laso, so it is recorded on the account balance as a deposit and then debited by the purchase. `total_deposits` therefore includes purchases paid from the agent wallet, and a `balance` of 0 after a purchase is expected. Funds still held are `agent_wallet.balance_usdc` plus `balance`.",
+      "description": "Get the Laso account balance\n\nReturns the Laso account balance and total deposits for the authenticated user, plus the managed agent wallet's balance under `agent_wallet` so both are visible in one call.\n\nThese are two separate balances. The account balance is a ledger held by Laso. The agent wallet is an on-chain wallet that holds USDC. A paid request moves USDC from the wallet to Laso, so it is recorded on the account balance as a deposit and then debited by the purchase. `total_deposits` therefore includes purchases paid from the agent wallet, and a `balance` of 0 after a purchase is expected. Funds still held are `agent_wallet.balance_usdc` plus `balance`.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -412,7 +414,7 @@
     },
     {
       "name": "laso_get_plan",
-      "description": "Get agent plan\n\nReturns the account's plan for the hosted and built-in agent and how many credits it has left. Credits are spent on the models and media the agent uses. Free is a one-time 200 credits; paid plans (Starter 1,000, Pro 3,400, Max 7,000) refill every month and give the agent its own always-on computer.\n\nWhen `credits_left` reaches 0 the agent stops until the plan renews (`resets_at`) or the human moves to a larger plan. An agent cannot buy or change a plan itself: get a link with `GET /get-plan-upgrade-link` and send it to your human.",
+      "description": "Get the agent's current plan\n\nReturns the account's plan for the hosted and built-in agent and how many credits it has left. Credits are spent on the models and media the agent uses. Free is a one-time 200 credits; paid plans (Starter 1,000, Pro 3,400, Max 7,000) refill every month and give the agent its own always-on computer.\n\nWhen `credits_left` reaches 0 the agent stops until the plan renews (`resets_at`) or the human moves to a larger plan. An agent cannot buy or change a plan itself: get a link with `GET /get-plan-upgrade-link` and send it to your human.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -421,7 +423,7 @@
     },
     {
       "name": "laso_get_plan_upgrade_link",
-      "description": "Get plan upgrade link\n\nReturns a link your human opens, signed in to this account, to pay for a plan or change to it. Starter is $30, Pro $100 and Max $200 a month, plus tax. The human completes the payment; the agent never pays for a plan.\n\nFor an account without a plan the link opens checkout. For an account on a plan it opens the plan change: a larger plan starts right away and is charged the prorated difference, and a smaller one starts when the current period ends. Moving to Free is a cancellation the human makes in Plan & billing.",
+      "description": "Get a link to upgrade the agent plan\n\nReturns a link your human opens, signed in to this account, to pay for a plan or change to it. Starter is $30, Pro $100 and Max $200 a month, plus tax. The human completes the payment; the agent never pays for a plan.\n\nFor an account without a plan the link opens checkout. For an account on a plan it opens the plan change: a larger plan starts right away and is charged the prorated difference, and a smaller one starts when the current period ends. Moving to Free is a cancellation the human makes in Plan & billing.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -470,7 +472,7 @@
     },
     {
       "name": "laso_register_webhook",
-      "description": "Register a notification webhook (free)\n\nAvailable to approved partners only. Accounts without webhook access get `403` with code `webhooks_not_enabled`; email support@laso.finance to request access, and check `available` on `GET /get-webhook`.\n\nRegisters (or replaces) an HTTPS webhook URL to receive the calling wallet's account notifications as signed POSTs — banking application status changes, bank transfer and payout completions, agent wallet deposits, card orders, and every other event the user is notified about. This closes the polling gap for agents: instead of re-fetching status endpoints, point this at any URL you can receive HTTP on (your harness's inbound webhook endpoint, or a relay you poll).\n\nDeliveries are signed per the Standard Webhooks specification (https://www.standardwebhooks.com/): each POST carries `webhook-id`, `webhook-timestamp`, and `webhook-signature` (`v1,<base64 HMAC-SHA256>`) headers verifiable with any standard-webhooks library using the returned `secret`. The body is `{\"type\": \"notification.<category>\", \"timestamp\": \"<ISO 8601>\", \"data\": {\"user_id\", \"title\", \"text\", \"category\"}}`.\n\nThe `secret` is returned exactly once, by this call. Re-registering rotates the secret, replaces the URL, and re-enables a registration that was auto-disabled after 50 consecutive failed deliveries. Registering also notifies the account owner through their other channels and fires a first signed test delivery (`type` `notification.account`) at the new URL.\n\nDeliveries time out after 10 seconds and are not retried, and redirects are not followed; treat the webhook as a low-latency hint and the status endpoints as the source of truth. The URL must be public HTTPS.",
+      "description": "Register a notification webhook\n\nAvailable to approved partners only. Accounts without webhook access get `403` with code `webhooks_not_enabled`; email support@laso.finance to request access, and check `available` on `GET /get-webhook`.\n\nRegisters (or replaces) an HTTPS webhook URL to receive the calling wallet's account notifications as signed POSTs — banking application status changes, bank transfer and payout completions, agent wallet deposits, card orders, and every other event the user is notified about. This closes the polling gap for agents: instead of re-fetching status endpoints, point this at any URL you can receive HTTP on (your harness's inbound webhook endpoint, or a relay you poll).\n\nDeliveries are signed per the Standard Webhooks specification (https://www.standardwebhooks.com/): each POST carries `webhook-id`, `webhook-timestamp`, and `webhook-signature` (`v1,<base64 HMAC-SHA256>`) headers verifiable with any standard-webhooks library using the returned `secret`. The body is `{\"type\": \"notification.<category>\", \"timestamp\": \"<ISO 8601>\", \"data\": {\"user_id\", \"title\", \"text\", \"category\"}}`.\n\nThe `secret` is returned exactly once, by this call. Re-registering rotates the secret, replaces the URL, and re-enables a registration that was auto-disabled after 50 consecutive failed deliveries. Registering also notifies the account owner through their other channels and fires a first signed test delivery (`type` `notification.account`) at the new URL.\n\nDeliveries time out after 10 seconds and are not retried, and redirects are not followed; treat the webhook as a low-latency hint and the status endpoints as the source of truth. The URL must be public HTTPS.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -485,7 +487,7 @@
     },
     {
       "name": "laso_get_webhook",
-      "description": "Get webhook registration & delivery health (free)\n\nReturns the calling wallet's webhook registration and its delivery health, and whether the account has webhook access (`available`; webhooks are available to approved partners only). The signing secret is never returned here — it is shown once by `POST /register-webhook`; re-register to rotate it.\n\nA registration is auto-disabled after 50 consecutive failed deliveries (`disabled` becomes `true`); re-register to re-enable it.",
+      "description": "Get webhook registration and delivery health\n\nReturns the calling wallet's webhook registration and its delivery health, and whether the account has webhook access (`available`; webhooks are available to approved partners only). The signing secret is never returned here — it is shown once by `POST /register-webhook`; re-register to rotate it.\n\nA registration is auto-disabled after 50 consecutive failed deliveries (`disabled` becomes `true`); re-register to re-enable it.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -494,7 +496,7 @@
     },
     {
       "name": "laso_delete_webhook",
-      "description": "Delete the notification webhook (free)\n\nRemoves the calling wallet's webhook registration. Notifications keep flowing to the user's other channels (push, SMS, Telegram, in-app); only the webhook deliveries stop. The account owner is notified of the removal.",
+      "description": "Delete the notification webhook\n\nRemoves the calling wallet's webhook registration. Notifications keep flowing to the user's other channels (push, SMS, Telegram, in-app); only the webhook deliveries stop. The account owner is notified of the removal.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -523,7 +525,7 @@
     },
     {
       "name": "laso_get_withdrawal_status",
-      "description": "Get withdrawal statuses\n\nReturns the status of withdrawals for the authenticated user. If `withdrawal_id` is provided, returns a single withdrawal. If omitted, returns all withdrawals.",
+      "description": "Get the status of recent withdrawals\n\nReturns the status of withdrawals for the authenticated user. If `withdrawal_id` is provided, returns a single withdrawal. If omitted, returns all withdrawals.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -562,7 +564,7 @@
     },
     {
       "name": "laso_order_intl_card",
-      "description": "Order an international prepaid card\n\nOrder an international non-reloadable prepaid card (USD). **Not for merchants that bill later.** Ad platforms (Google, Meta, Reddit and the like), AI and inference providers, subscriptions, and any merchant that keeps a card on file and charges it after use need the reloadable card (`POST /create-reloadable-card`). This card has a fixed balance and cannot be topped up, so those merchants decline it or fail the later charges. Ask what the card is for before ordering one.\n\nThe order is queued and fulfilled by an admin — after fulfillment, card details become available via `GET /get-card-data` with `card_type=Non-Reloadable International`.\n\nThe x402 payment covers the on-card amount plus a 3.8% fee, or a lower rate while a limited-time fee promotion is running (it can be 0%). The 402 challenge always carries the exact total. Minimum $100, maximum $1,000 on-card amount. The $1,000 maximum is the amount loaded on the card and does not change with the fee rate. Submit a whole dollar amount.\n\nPlacing the order accepts the card issuer's terms on behalf of the account holder: the [Cardholder Agreement](https://laso.finance/intl-card-cardholder-agreement.pdf), the [E-Communications Disclosure](https://laso.finance/intl-card-e-communications-disclosure.pdf), and the [Privacy Notice](https://laso.finance/intl-card-privacy-notice.pdf).\n\nIf you need to cancel a queued order before it is fulfilled, use `POST /cancel-intl-order`.\n\nPAID ROUTE (103.80-1038 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
+      "description": "Order an international prepaid card\n\nOrder an international non-reloadable prepaid card (USD). **Not for merchants that bill later.** Ad platforms (Google, Meta, Reddit and the like), AI and inference providers, subscriptions, and any merchant that keeps a card on file and charges it after use need the reloadable card (`POST /create-reloadable-card`). This card has a fixed balance and cannot be topped up, so those merchants decline it or fail the later charges. Ask what the card is for before ordering one.\n\nThe order is queued and fulfilled by an admin — after fulfillment, card details become available via `GET /get-card-data` with `card_type=Non-Reloadable International`.\n\nThe x402 payment covers the on-card amount plus a 3.8% fee. The 402 challenge always carries the exact total. Minimum $100, maximum $1,000 on-card amount. The $1,000 maximum is the amount loaded on the card and does not change with the fee rate. Submit a whole dollar amount.\n\nPlacing the order accepts the card issuer's terms on behalf of the account holder: the [Cardholder Agreement](https://laso.finance/intl-card-cardholder-agreement.pdf), the [E-Communications Disclosure](https://laso.finance/intl-card-e-communications-disclosure.pdf), and the [Privacy Notice](https://laso.finance/intl-card-privacy-notice.pdf).\n\nIf you need to cancel a queued order before it is fulfilled, use `POST /cancel-intl-order`.\n\nPAID ROUTE (103.80-1038 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -570,7 +572,7 @@
             "type": "number",
             "minimum": 100,
             "maximum": 1000,
-            "description": "On-card USD amount (min $100, max $1,000 regardless of the fee rate). Must be a whole dollar amount: the issuer only issues whole-dollar cards. The x402 payment is this amount plus a 3.8% fee, or less during a fee promotion."
+            "description": "On-card USD amount (min $100, max $1,000 regardless of the fee rate). Must be a whole dollar amount: the issuer only issues whole-dollar cards. The x402 payment is this amount plus a 3.8% fee."
           }
         },
         "required": ["amount"]
@@ -619,7 +621,7 @@
     },
     {
       "name": "laso_get_pricing",
-      "description": "Get the fee schedule\n\nReturns the fee and limits of every paid product: the route, the `amount` range it accepts, the fee rate, and the minimum fee. Free, no auth or payment header, so you can budget before you have an account.\n\nFees are added on top of `amount`. The total is `amount + max(amount × fee_rate, min_fee)`, rounded up to the cent. The international card's `fee_rate` is the rate in effect now, including any running fee promotion. For the exact total of one specific request, read the `amount` in that route's 402 challenge: requesting a paid route without a payment header returns the quote and charges nothing.",
+      "description": "Get the fee schedule for every product\n\nReturns the fee and limits of every paid product: the route, the `amount` range it accepts, the fee rate, and the minimum fee. Free, no auth or payment header, so you can budget before you have an account.\n\nFees are added on top of `amount`. The total is `amount + max(amount × fee_rate, min_fee)`, rounded up to the cent. The international card's `fee_rate` is the rate in effect now. For the exact total of one specific request, read the `amount` in that route's 402 challenge: requesting a paid route without a payment header returns the quote and charges nothing.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -628,7 +630,7 @@
     },
     {
       "name": "laso_get_supported_countries",
-      "description": "Get supported countries\n\nReturns where each product can be used or sent, as ISO 3166-1 alpha-2 country codes. Free, no auth or payment header.\n\nThe USA prepaid card, Venmo payments, and bank payments are U.S. only. PayPal pays recipients in every country Laso serves; `countries_by_platform` separates it from Venmo. Push to card pays out to debit cards in the U.S. (`USD`), the euro area (`EUR`), and the U.K. (`GBP`); `countries_by_currency` maps each currency to its countries. The gift card list is the live catalog's: pass one of its codes as `country` to `GET /order-gift-card`. The reloadable card has no fixed list either (`countries: null`): the card issuer approves each account holder on their nationality and home address, and `unavailable_countries` and `unavailable_us_states` name where it declines. The international prepaid card has no fixed list (`countries: null`); check a merchant with `GET /search-merchants?card_type=Non-Reloadable International`.",
+      "description": "Get the list of supported countries\n\nReturns where each product can be used or sent, as ISO 3166-1 alpha-2 country codes. Free, no auth or payment header.\n\nThe USA prepaid card, Venmo payments, and bank payments are U.S. only. PayPal pays recipients in every country Laso serves; `countries_by_platform` separates it from Venmo. Push to card pays out to debit cards in the U.S. (`USD`), the euro area (`EUR`), and the U.K. (`GBP`); `countries_by_currency` maps each currency to its countries. The gift card list is the live catalog's: pass one of its codes as `country` to `GET /order-gift-card`. The reloadable card has no fixed list either (`countries: null`): the card issuer approves each account holder on their nationality and home address, and `unavailable_countries` and `unavailable_us_states` name where it declines. The international prepaid card has no fixed list (`countries: null`); check a merchant with `GET /search-merchants?card_type=Non-Reloadable International`.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -723,7 +725,7 @@
     },
     {
       "name": "laso_list_address_book",
-      "description": "List saved recipients\n\nThe saved recipient names your human manages on their dashboard, so a request like \"send $20 to the coffee vendor\" can be resolved to an address instead of asking them for it.\n\nFree.\n\nIt operates only on the authenticated account's own book — there is no user parameter to pass.\n\n**A name is a label, not an instruction.** `agentWalletTransfer` takes an address and deliberately does not accept a name: a rename between your human asking and you sending would otherwise move money somewhere they did not intend. When you resolve a name to an address, say the address back to them before sending.",
+      "description": "List saved address book recipients\n\nThe saved recipient names your human manages on their dashboard, so a request like \"send $20 to the coffee vendor\" can be resolved to an address instead of asking them for it.\n\nFree.\n\nIt operates only on the authenticated account's own book — there is no user parameter to pass.\n\n**A name is a label, not an instruction.** `agentWalletTransfer` takes an address and deliberately does not accept a name: a rename between your human asking and you sending would otherwise move money somewhere they did not intend. When you resolve a name to an address, say the address back to them before sending.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -890,7 +892,7 @@
     },
     {
       "name": "laso_list_payment_recipients",
-      "description": "List saved Venmo and PayPal recipients (free)\n\nLists the Venmo or PayPal recipients this account has paid before, so you can resolve a name your human said (\"send $20 to Jane\") into the `handle` that `GET /send-payment` takes as its `recipient_id`. Free — only the payout itself is a paid action.\n\nTwo different ids are in play. Each entry's `recipient_id` is an opaque saved-entry id: pass it to `POST` and `DELETE /payment-recipients`. Its `handle` is the phone number or email you actually pay: pass that as `recipient_id` to `GET /send-payment`. Passing the saved-entry id to `GET /send-payment` does not send to the saved person.\n\nUse `total_sent` and `last_sent_timestamp` to disambiguate similar names, and confirm with your human rather than guessing between two entries.",
+      "description": "List saved Venmo and PayPal recipients\n\nLists the Venmo or PayPal recipients this account has paid before, so you can resolve a name your human said (\"send $20 to Jane\") into the `handle` that `GET /send-payment` takes as its `recipient_id`. Free — only the payout itself is a paid action.\n\nTwo different ids are in play. Each entry's `recipient_id` is an opaque saved-entry id: pass it to `POST` and `DELETE /payment-recipients`. Its `handle` is the phone number or email you actually pay: pass that as `recipient_id` to `GET /send-payment`. Passing the saved-entry id to `GET /send-payment` does not send to the saved person.\n\nUse `total_sent` and `last_sent_timestamp` to disambiguate similar names, and confirm with your human rather than guessing between two entries.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -911,7 +913,7 @@
     },
     {
       "name": "laso_update_payment_recipient",
-      "description": "Rename or archive a saved recipient (free)\n\nRenames a saved Venmo or PayPal recipient, archives it, or both. Provide at least one of `display_name` or `archived`.\n\nArchiving hides an entry from the default list while keeping its history, which is the reversible way to retire a recipient. Prefer it over `DELETE`.",
+      "description": "Rename or archive a saved recipient\n\nRenames a saved Venmo or PayPal recipient, archives it, or both. Provide at least one of `display_name` or `archived`.\n\nArchiving hides an entry from the default list while keeping its history, which is the reversible way to retire a recipient. Prefer it over `DELETE`.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -939,7 +941,7 @@
     },
     {
       "name": "laso_delete_payment_recipient",
-      "description": "Remove a saved recipient (free)\n\nRemoves a saved Venmo or PayPal recipient. Payment history is kept; only the saved entry stops being offered.\n\nThis is not reversible through the API, so prefer archiving (`POST /payment-recipients` with `archived: true`) when the account owner may want the recipient back, and confirm before removing someone they did not ask you to remove.\n\n`platform` and `recipient_id` may be sent in the JSON body or the query string.",
+      "description": "Remove a saved Venmo or PayPal recipient\n\nRemoves a saved Venmo or PayPal recipient. Payment history is kept; only the saved entry stops being offered.\n\nThis is not reversible through the API, so prefer archiving (`POST /payment-recipients` with `archived: true`) when the account owner may want the recipient back, and confirm before removing someone they did not ask you to remove.\n\n`platform` and `recipient_id` may be sent in the JSON body or the query string.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -958,7 +960,7 @@
     },
     {
       "name": "laso_get_payment_status",
-      "description": "Check Venmo and PayPal payout status (free)\n\nReports the state of the Venmo and PayPal payouts this account has sent with `GET /send-payment`. Free: only the payout itself is a paid action.\n\nThree ways to call it: with `payment_id` to fetch one payout, with `recipient_id` (from `GET /payment-recipients`) to list every payout to that saved recipient, or with neither to list every payout this account has sent, newest first.\n\n`state` is `queued` (waiting on account balance), `awaiting-funding` (debited and accepted, but delayed on our side before it reaches the platform, usually until the next business day), `in-process` (dispatched to the platform), `complete`, `failed`, or `cancelled`. `queued`, `awaiting-funding` and `in-process` are the states still in flight; poll every few minutes, or register a webhook with `POST /register-webhook` to be told when a payout completes instead. A payout that has been `in-process` for more than an hour is worth raising with the account owner. `state` is absent on payouts sent before state tracking existed.\n\nBank payouts are not listed here: follow those with `listBankingTransactions`. Push-to-card transfers are completed by the recipient in the browser and have no server-side state.",
+      "description": "Check Venmo and PayPal payout status\n\nReports the state of the Venmo and PayPal payouts this account has sent with `GET /send-payment`. Free: only the payout itself is a paid action.\n\nThree ways to call it: with `payment_id` to fetch one payout, with `recipient_id` (from `GET /payment-recipients`) to list every payout to that saved recipient, or with neither to list every payout this account has sent, newest first.\n\n`state` is `queued` (waiting on account balance), `awaiting-funding` (debited and accepted, but delayed on our side before it reaches the platform, usually until the next business day), `in-process` (dispatched to the platform), `complete`, `failed`, or `cancelled`. `queued`, `awaiting-funding` and `in-process` are the states still in flight; poll every few minutes, or register a webhook with `POST /register-webhook` to be told when a payout completes instead. A payout that has been `in-process` for more than an hour is worth raising with the account owner. `state` is absent on payouts sent before state tracking existed.\n\nBank payouts are not listed here: follow those with `listBankingTransactions`. Push-to-card transfers are completed by the recipient in the browser and have no server-side state.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1023,7 +1025,7 @@
     },
     {
       "name": "laso_order_gift_card",
-      "description": "Order a gift card\n\nPay USDC via x402 to order a gift card. First browse the catalog via `GET /search-gift-cards` to find the `laso_server_id` for the card you want, then call this endpoint with the amount and product ID.\n\n**Pricing:** `amount` is the card's face value in the product's own currency, not USD. Laso converts it to USD at the current exchange rate and adds the product's fee (typically 4.8%, but it varies by product; the 402 quote is exact); that total is the x402 USDC price. A 100 SAR card costs roughly $28 USDC, not $100. Check the product's `currency` field in `GET /search-gift-cards` to see what `amount` is denominated in.\n\nThe $5 minimum and $9,000 maximum apply to the **converted USD value**, not the raw amount, so a foreign-currency amount is accepted only when its USD equivalent falls inside that range.\n\nReturns redemption details (URL, code, and/or PIN) depending on the gift card brand.\n\nPAID ROUTE (5-9000 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
+      "description": "Order a gift card for a brand\n\nPay USDC via x402 to order a gift card. First browse the catalog via `GET /search-gift-cards` to find the `laso_server_id` for the card you want, then call this endpoint with the amount and product ID.\n\n**Pricing:** `amount` is the card's face value in the product's own currency, not USD. Laso converts it to USD at the current exchange rate and adds the product's fee (typically 4.8%, but it varies by product; the 402 quote is exact); that total is the x402 USDC price. A 100 SAR card costs roughly $28 USDC, not $100. Check the product's `currency` field in `GET /search-gift-cards` to see what `amount` is denominated in.\n\nThe $5 minimum and $9,000 maximum apply to the **converted USD value**, not the raw amount, so a foreign-currency amount is accepted only when its USD equivalent falls inside that range.\n\nReturns redemption details (URL, code, and/or PIN) depending on the gift card brand.\n\nPAID ROUTE (5-9000 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1127,7 +1129,7 @@
     },
     {
       "name": "laso_submit_banking_application",
-      "description": "Submit the application\n\nSubmits the completed application for review. If the partner rejects it as incomplete, the reply says what is still missing rather than failing opaquely.\n\nFree.",
+      "description": "Submit the banking application\n\nSubmits the completed application for review. If the partner rejects it as incomplete, the reply says what is still missing rather than failing opaquely.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -1180,7 +1182,7 @@
     },
     {
       "name": "laso_list_banking_accounts",
-      "description": "List banking accounts\n\nLists the account's banking rails and their details — for an on-ramp, the routing and account numbers to give whoever is paying in. The off-ramp deposit address is deliberately withheld: it is internal payout plumbing, not account detail.\n\nFree.",
+      "description": "List the profile's banking accounts\n\nLists the account's banking rails and their details — for an on-ramp, the routing and account numbers to give whoever is paying in. The off-ramp deposit address is deliberately withheld: it is internal payout plumbing, not account detail.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -1246,7 +1248,7 @@
     },
     {
       "name": "laso_update_banking_destination",
-      "description": "Rename a destination\n\nSets or clears a destination's nickname. This is the only editable field: bank details are immutable at the partner, so anything else wrong means deleting the recipient and creating a new one.\n\nFree.",
+      "description": "Rename a banking destination\n\nSets or clears a destination's nickname. This is the only editable field: bank details are immutable at the partner, so anything else wrong means deleting the recipient and creating a new one.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1266,7 +1268,7 @@
     },
     {
       "name": "laso_delete_banking_recipient",
-      "description": "Delete a recipient\n\nDeletes a recipient, its destinations, and any off-ramp account that paid out to it. Irreversible.\n\nFree.",
+      "description": "Delete a banking recipient\n\nDeletes a recipient, its destinations, and any off-ramp account that paid out to it. Irreversible.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1281,7 +1283,7 @@
     },
     {
       "name": "laso_get_banking_transaction",
-      "description": "Read one transaction\n\nReads a single banking transaction — an on-ramp arriving or an off-ramp paying out — with its normalized status.\n\nFree.",
+      "description": "Get one banking transaction\n\nReads a single banking transaction — an on-ramp arriving or an off-ramp paying out — with its normalized status.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1296,7 +1298,7 @@
     },
     {
       "name": "laso_list_banking_transactions",
-      "description": "List transactions\n\nLists banking transactions for the account: money arriving over the on-ramp and paying out over the off-ramp, with normalized statuses and amounts.\n\nFree.",
+      "description": "List banking transactions\n\nLists banking transactions for the account: money arriving over the on-ramp and paying out over the off-ramp, with normalized statuses and amounts.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -1326,7 +1328,7 @@
     },
     {
       "name": "laso_get_agent_spend_limit",
-      "description": "Read the spend limits\n\nReturns the account owner's two limits and where the rolling 24-hour window stands: `maxPerPaymentUsdc` with the `min`, `max`, and `default` bounds it can be set within, `maxPerDayUsdc`, what has been spent and is left of the 24 hours, and `maxPaymentNowUsdc`, the most one payment may cost right now. The limit defaults to $1,000 and ranges from $1 to $50,000. It applies to every payment `agentX402Pay` makes, Laso routes and external `url` endpoints alike.\n\nCheck an amount against `maxPaymentNowUsdc` **before** attempting a payment rather than waiting to be refused. Compare the fee-inclusive total, since fees are added on top of the amount you request. Read-only to an agent: only the account owner can change the limit, from the dashboard. If a payment would exceed it, do not split it into smaller payments. Stop and tell your human.\n\nFree.",
+      "description": "Get the agent's spend limits\n\nReturns the account owner's two limits and where the rolling 24-hour window stands: `maxPerPaymentUsdc` with the `min`, `max`, and `default` bounds it can be set within, `maxPerDayUsdc`, what has been spent and is left of the 24 hours, and `maxPaymentNowUsdc`, the most one payment may cost right now. The limit defaults to $1,000 and ranges from $1 to $50,000. It applies to every payment `agentX402Pay` makes, Laso routes and external `url` endpoints alike.\n\nCheck an amount against `maxPaymentNowUsdc` **before** attempting a payment rather than waiting to be refused. Compare the fee-inclusive total, since fees are added on top of the amount you request. Read-only to an agent: only the account owner can change the limit, from the dashboard. If a payment would exceed it, do not split it into smaller payments. Stop and tell your human.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -1344,7 +1346,7 @@
     },
     {
       "name": "laso_create_agent_api_key",
-      "description": "Issue an API key\n\nIssues a durable `lasoak_` API key for the account. **The raw key is returned once** — only its hash is stored, so it cannot be retrieved again. Normally the human does this from the dashboard.\n\nFree.",
+      "description": "Create an API key for the agent\n\nIssues a durable `lasoak_` API key for the account. **The raw key is returned once** — only its hash is stored, so it cannot be retrieved again. Normally the human does this from the dashboard.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -1359,7 +1361,7 @@
     },
     {
       "name": "laso_list_agent_api_keys",
-      "description": "List API keys\n\nLists the account's live credentials, newest first: each one's `keyId`, `label`, `access`, `createdAt` and `lastUsedAt` (milliseconds). Revoked credentials are left out. Raw keys are never returned, since only their hashes are stored. Connections approved through the MCP server's OAuth flow appear here too, labelled with the client's name and marked `access: read_only`, so check `access` to see which of the listed credentials can move money.\n\nFree.",
+      "description": "List the agent's API keys\n\nLists the account's live credentials, newest first: each one's `keyId`, `label`, `access`, `createdAt` and `lastUsedAt` (milliseconds). Revoked credentials are left out. Raw keys are never returned, since only their hashes are stored. Connections approved through the MCP server's OAuth flow appear here too, labelled with the client's name and marked `access: read_only`, so check `access` to see which of the listed credentials can move money.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {}
@@ -1368,7 +1370,7 @@
     },
     {
       "name": "laso_revoke_agent_api_key",
-      "description": "Revoke an API key\n\nRevokes one `lasoak_` API key, the same action as Revoke on the dashboard. A revoked key can no longer be exchanged for a session at `agentAuth`, and its MCP event subscriptions stop. A session already minted from the key is not cut off: its `id_token` lasts out its hour. Revoking a key that is already revoked succeeds and changes nothing.\n\nTo revoke a key you hold the raw value of, you can instead POST it as `token` to `/oauth/revoke` (RFC 7009) without looking up its `keyId`.\n\nFree.",
+      "description": "Revoke one of the agent's API keys\n\nRevokes one `lasoak_` API key, the same action as Revoke on the dashboard. A revoked key can no longer be exchanged for a session at `agentAuth`, and its MCP event subscriptions stop. A session already minted from the key is not cut off: its `id_token` lasts out its hour. Revoking a key that is already revoked succeeds and changes nothing.\n\nTo revoke a key you hold the raw value of, you can instead POST it as `token` to `/oauth/revoke` (RFC 7009) without looking up its `keyId`.\n\nFree.",
       "parameters": {
         "type": "object",
         "properties": {
