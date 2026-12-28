@@ -570,7 +570,7 @@
         "type": "object",
         "properties": {
           "amount": {
-            "type": "number",
+            "type": "integer",
             "minimum": 100,
             "maximum": 1000,
             "description": "On-card USD amount (min $100, max $1,000 regardless of the fee rate). Must be a whole dollar amount: the issuer only issues whole-dollar cards. The x402 payment is this amount plus a 3.8% fee."
@@ -793,15 +793,15 @@
     },
     {
       "name": "laso_send_payment",
-      "description": "Send a payment via Venmo or PayPal\n\nPay USDC to send money to a Venmo or PayPal recipient. The x402 USDC price is the requested amount plus a 4.9% fee (with a $1.50 minimum fee). On-chain payment credits the calling wallet's Laso account balance via the standard deposit webhook; the callable then debits the gross amount and dispatches the payout.\n\n**Asynchronous.** A dispatched payout answers `202 Accepted`, not `200`: the payment is recorded and handed to the payout provider, which settles it afterwards. Poll the returned `status_url` (`GET /get-payment-status?payment_id=...`) until `state` reaches a terminal value rather than treating the 202 as money received. A `200` means the opposite: nothing was dispatched because identity verification is required.\n\n**KYC required.** The first time a wallet sends a Venmo or PayPal payout it must complete identity verification. If the wallet is not yet verified the response returns `kyc_required: true` and a `kyc_url` — open the URL, complete the flow, and retry. If you don't want to proceed, the credited account balance can be withdrawn with `POST /withdraw`.\n\n**Recipient details.** The recipient's first and last name are required on both platforms. For Venmo, `recipient_id` is the recipient's 10-digit U.S. phone number, and no email is needed. For PayPal, `recipient_id` is the recipient's PayPal email, which also serves as `recipient_email` (so `recipient_email` is optional).\n\n**Fee:** 4.9% with a $1.50 minimum (included in the USDC price).\n\nPAID ROUTE (6.50-1049 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
+      "description": "Send a payment via Venmo or PayPal\n\nPay USDC to send money to a Venmo or PayPal recipient. The x402 USDC price is the requested amount plus a 4.9% fee (with a $1.50 minimum fee). On-chain payment credits the calling wallet's Laso account balance via the standard deposit webhook; the callable then debits the gross amount and dispatches the payout.\n\n**Asynchronous.** A dispatched payout answers `202 Accepted`, not `200`: the payment is recorded and handed to the payout provider, which settles it afterwards. Poll the returned `status_url` (`GET /get-payment-status?payment_id=...`) until `state` reaches a terminal value rather than treating the 202 as money received. A `200` means the opposite: nothing was dispatched because identity verification is required.\n\n**KYC required.** The first time a wallet sends a Venmo or PayPal payout it must complete identity verification. If the wallet is not yet verified the response returns `kyc_required: true` and a `kyc_url` — open the URL, complete the flow, and retry. If you don't want to proceed, the credited account balance can be withdrawn with `POST /withdraw`.\n\n**Recipient details.** The recipient's first and last name are required on both platforms. For Venmo, `recipient_id` is the recipient's 10-digit U.S. phone number, and no email is needed. For PayPal, `recipient_id` is the recipient's PayPal email, which also serves as `recipient_email` (so `recipient_email` is optional).\n\n**Fee:** 4.9% with a $1.50 minimum (included in the USDC price).\n\nPAID ROUTE (11.50-1049 USD): the x402 USDC price is paid automatically from your managed agent wallet. Make sure the wallet exists and is funded first (get_agent_wallet).",
       "parameters": {
         "type": "object",
         "properties": {
           "amount": {
             "type": "number",
-            "minimum": 5,
+            "minimum": 10,
             "maximum": 1000,
-            "description": "USD amount to send to the recipient (min $5, max $1,000). The x402 payment price is this amount plus a 4.9% fee (with a $1.50 minimum)."
+            "description": "USD amount to send to the recipient (min $10, max $1,000). The x402 payment price is this amount plus a 4.9% fee (with a $1.50 minimum)."
           },
           "platform": {
             "type": "string",
@@ -810,20 +810,23 @@
           },
           "recipient_id": {
             "type": "string",
+            "minLength": 1,
             "description": "Recipient identifier. For Venmo: 10-digit U.S. phone number. For PayPal: email address."
           },
           "recipient_first_name": {
             "type": "string",
+            "pattern": "^[A-Za-z]+$",
             "description": "Recipient's first name (English letters A-Z and a-z only). Required for both Venmo and PayPal."
           },
           "recipient_last_name": {
             "type": "string",
+            "pattern": "^[A-Za-z]+$",
             "description": "Recipient's last name (English letters A-Z and a-z only). Required for both Venmo and PayPal."
           },
           "recipient_email": {
             "type": "string",
             "format": "email",
-            "description": "PayPal only. Recipient's email address; defaults to recipient_id (the PayPal email). Ignored for Venmo."
+            "description": "Optional PayPal payout address. If supplied, this email receives the payment. It defaults to `recipient_id`. Venmo ignores it."
           }
         },
         "required": [
@@ -991,6 +994,7 @@
           },
           "destination_id": {
             "type": "string",
+            "pattern": "\\S",
             "description": "Bank destination to pay out to. Returned by `addBankingDestination`, and listed by `GET /bank-recipients`."
           },
           "rail": {
@@ -1043,10 +1047,14 @@
           },
           "laso_server_id": {
             "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "pattern": "^[^/\\s](?:[^/]*[^/\\s])?$",
             "description": "The product identifier from the gift card catalog (GET /search-gift-cards). Always copy it from a search result; an id that is not in the catalog returns 404 `unknown_laso_server_id`. Amazon is `amazon` for every country, selected with `country`."
           },
           "country": {
             "type": "string",
+            "pattern": "^[a-zA-Z]{2}$",
             "default": "US",
             "description": "ISO 3166-1 alpha-2 country code (defaults to \"US\")"
           }
